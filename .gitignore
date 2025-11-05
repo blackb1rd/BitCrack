@@ -14,6 +14,7 @@ CLUnitTests/test.cl
 *.o
 lib/
 bin/
+build/
 
 # CUDA build results
 *.cuo
