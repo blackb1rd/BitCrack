@@ -61,16 +61,25 @@ add_subdirectory(KeyFinder)
 add_subdirectory(AddrGen)
 add_subdirectory(cudaInfo)
 
+# Add benchmark subdirectory if Google Benchmark is available
+find_package(benchmark CONFIG QUIET)
+if(benchmark_FOUND)
+    message(STATUS "Google Benchmark found - building benchmarks")
+    add_subdirectory(benchmark)
+else()
+    message(STATUS "Google Benchmark not found - skipping benchmarks")
+endif()
+
 # Enable testing
 enable_testing()
 
 # Add test for cuBitCrack with known result
 # This test searches for a private key in the range 1 to 3ffffffffffffffff
 # The expected result is 0000000000000000000000000000000000000000000000000000000000000007
-# for address 19ZewH8Kk1PDbSNdJ97FP4EiCjTRaZMZQA
+# for address 14oFNXucftsHiUMY8uctg6N487riuyXs4h
 add_test(
     NAME cuBitCrack_keyspace_test
-    COMMAND cuBitCrack --keyspace 00000000000000001:3ffffffffffffffff -c 19ZewH8Kk1PDbSNdJ97FP4EiCjTRaZMZQA
+    COMMAND cuBitCrack --keyspace 00000000000000001:3ffffffffffffffff -c 14oFNXucftsHiUMY8uctg6N487riuyXs4h
     WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
 )
 

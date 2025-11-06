@@ -294,6 +294,23 @@ firefox results/benchmark_chart.html2. All timestamped `benchmark_*.md` files in
 
 ## Tracking Benchmark Results
 
+Benchmark results are timestamped and ignored by git by default to prevent repository bloat. However, you can track important results:
+
+### Git Commit Tracking
+
+**New:** Benchmark results now automatically include git commit metadata for performance regression tracking:
+
+- **Commit Hash**: Short SHA of the current commit (e.g., `ed79789`)
+- **Branch Name**: The active git branch (e.g., `main`)
+- **Dirty Flag**: Indicates if working directory has uncommitted changes
+
+This metadata appears in:
+- **Chart labels**: `2025-11-06 19:31 (ed79789)`
+- **Tooltips**: Shows branch name and dirty status when hovering over data points
+- **JSON context**: Available in `.context.git_commit`, `.context.git_branch`, `.context.git_dirty`
+
+This allows you to correlate performance changes with specific code commits, making it easy to identify performance regressions or improvements.
+
 ## Configuration Options
 
 Benchmark results are timestamped and ignored by git by default to prevent repository bloat. However, you can track important results:

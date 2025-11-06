@@ -39,7 +39,7 @@ check_benchmark_binary() {
         print_msg "$YELLOW" "  cmake --build $BUILD_DIR --target BitCrackBenchmark"
         exit 1
     fi
-    
+
     if [ ! -x "$BENCHMARK_BIN" ]; then
         print_msg "$RED" "Error: Benchmark binary is not executable: $BENCHMARK_BIN"
         exit 1
@@ -52,12 +52,12 @@ check_gpu() {
         print_msg "$YELLOW" "Warning: nvidia-smi not found. GPU benchmarks may fail."
         return
     fi
-    
+
     if ! nvidia-smi &> /dev/null; then
         print_msg "$YELLOW" "Warning: NVIDIA GPU not detected. Benchmarks may fail."
         return
     fi
-    
+
     print_msg "$GREEN" "NVIDIA GPU detected"
 }
 
@@ -80,11 +80,11 @@ get_system_info() {
         GPU_INFO="Unknown GPU"
         print_msg "$YELLOW" "GPU: Not detected"
     fi
-    
+
     # Get CPU info
     CPU_INFO=$(lscpu | grep "Model name" | cut -d':' -f2 | xargs || echo "Unknown CPU")
     print_msg "$GREEN" "CPU: $CPU_INFO"
-    
+
     # Get memory info
     MEM_INFO=$(free -h | awk '/^Mem:/ {print $2}' || echo "Unknown")
     print_msg "$GREEN" "Memory: $MEM_INFO"
@@ -93,41 +93,77 @@ get_system_info() {
 # Run Google Benchmark
 run_google_benchmark() {
     print_msg "$BLUE" "Running Google Benchmark suite..."
-    
+
     # Build benchmark arguments
     local args=()
     args+=("--benchmark_format=json")
     args+=("--benchmark_out=$RESULT_FILE")
     args+=("--benchmark_min_time=$BENCHMARK_MIN_TIME")
-    
+
     if [ -n "$BENCHMARK_FILTER" ]; then
         args+=("--benchmark_filter=$BENCHMARK_FILTER")
     fi
-    
+
     if [ "$BENCHMARK_REPETITIONS" -gt 1 ]; then
         args+=("--benchmark_repetitions=$BENCHMARK_REPETITIONS")
         args+=("--benchmark_report_aggregates_only=true")
     fi
-    
+
     # Add color output if terminal supports it
     if [ -t 1 ]; then
         args+=("--benchmark_color=auto")
     fi
-    
+
     print_msg "$YELLOW" "Benchmark command: $BENCHMARK_BIN ${args[*]}"
     print_msg "$YELLOW" "Saving results to: $RESULT_FILE"
     echo ""
-    
+
     # Run the benchmark (show output in real-time, but filter verbose CUDA logs)
     "$BENCHMARK_BIN" "${args[@]}" 2>&1 | grep -v "^\[20" || true
-    
+
     # Check if benchmark succeeded
     if [ $? -eq 0 ] && [ -f "$RESULT_FILE" ]; then
+        # Add git metadata to the JSON result file
+        add_git_metadata
         print_msg "$GREEN" "Benchmark completed successfully!"
         return 0
     else
         print_msg "$RED" "Benchmark failed or was interrupted"
         return 1
+    fi
+}
+
+# Add git commit metadata to benchmark results
+add_git_metadata() {
+    if [ ! -f "$RESULT_FILE" ]; then
+        return
+    fi
+    
+    # Get git information
+    local git_commit=""
+    local git_branch=""
+    local git_dirty="false"
+    
+    if command -v git &> /dev/null && [ -d "$PROJECT_ROOT/.git" ]; then
+        git_commit=$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || echo "unknown")
+        git_branch=$(git -C "$PROJECT_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+        
+        # Check if working directory is dirty
+        if ! git -C "$PROJECT_ROOT" diff-index --quiet HEAD -- 2>/dev/null; then
+            git_dirty="true"
+        fi
+    fi
+    
+    # Use jq to add git metadata to the context section if available
+    if command -v jq &> /dev/null && [ -n "$git_commit" ]; then
+        local temp_file="${RESULT_FILE}.tmp"
+        jq --arg commit "$git_commit" \
+           --arg branch "$git_branch" \
+           --arg dirty "$git_dirty" \
+           '.context.git_commit = $commit | .context.git_branch = $branch | .context.git_dirty = ($dirty == "true")' \
+           "$RESULT_FILE" > "$temp_file" && mv "$temp_file" "$RESULT_FILE"
+        
+        print_msg "$GREEN" "Git metadata added: $git_branch@$git_commit$([ "$git_dirty" = "true" ] && echo " (dirty)" || echo "")"
     fi
 }
 
@@ -137,10 +173,10 @@ show_summary() {
         print_msg "$YELLOW" "No results file found"
         return
     fi
-    
+
     print_msg "$BLUE" "Benchmark Summary:"
     echo ""
-    
+
     # Check if jq is available for JSON parsing
     if command -v jq &> /dev/null; then
         # Extract and display key metrics
@@ -169,18 +205,18 @@ create_latest_summary() {
 # Generate HTML chart
 generate_chart() {
     local chart_script="$BENCHMARK_DIR/generate_gbench_chart.sh"
-    
+
     if [ ! -f "$chart_script" ]; then
         print_msg "$YELLOW" "Chart generator not found: $chart_script"
         return
     fi
-    
+
     if [ ! -x "$chart_script" ]; then
         chmod +x "$chart_script"
     fi
-    
+
     print_msg "$BLUE" "Generating HTML chart..."
-    
+
     if "$chart_script"; then
         print_msg "$GREEN" "Chart generated: $RESULTS_DIR/benchmark_chart.html"
     else
@@ -206,19 +242,19 @@ main() {
     if run_google_benchmark; then
         # Create latest summary
         create_latest_summary
-        
+
         # Show summary
         show_summary
-        
+
         # Generate HTML chart
         generate_chart
-        
+
         print_msg "$GREEN" ""
         print_msg "$GREEN" "=== Benchmark Complete ==="
         print_msg "$GREEN" "Results: $RESULT_FILE"
         print_msg "$GREEN" "Latest:  $RESULTS_DIR/LATEST.json"
         print_msg "$GREEN" "Chart:   $RESULTS_DIR/benchmark_chart.html"
-        
+
         # Suggest viewing chart
         if [ -f "$RESULTS_DIR/benchmark_chart.html" ]; then
             print_msg "$BLUE" ""

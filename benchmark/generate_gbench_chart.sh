@@ -36,21 +36,21 @@ for file in $JSON_FILES; do
         echo "Skipping invalid file: $file"
         continue
     fi
-    
+
     # Extract timestamp from filename or context
     filename=$(basename "$file")
     timestamp=$(echo "$filename" | grep -oP '\d{8}_\d{6}' || echo "unknown")
-    
+
     # Format timestamp for display
     if [ "$timestamp" != "unknown" ]; then
         display_time="${timestamp:0:4}-${timestamp:4:2}-${timestamp:6:2} ${timestamp:9:2}:${timestamp:11:2}"
     else
         display_time=$(jq -r '.context.date // "Unknown"' "$file")
     fi
-    
+
     timestamps+=("$timestamp")
     labels+=("$display_time")
-    
+
     # Extract each benchmark result
     jq -r '.benchmarks[] | "\(.name)|\(.["Keys/s"] // 0)|\(.cpu_time)|\(.real_time)|\(.iterations)"' "$file" | while IFS='|' read -r name keys_per_sec cpu_time real_time iterations; do
         if [ ! -z "$name" ]; then
@@ -236,6 +236,23 @@ cat > "$OUTPUT_FILE" << 'EOF'
                     titleFont: { size: 14, weight: 'bold' },
                     bodyFont: { size: 13 },
                     callbacks: {
+                        afterTitle: function(context) {
+                            if (context.length > 0 && benchmarkData.git_metadata) {
+                                const idx = context[0].dataIndex;
+                                const git = benchmarkData.git_metadata[idx];
+                                if (git && Object.keys(git).length > 0) {
+                                    let info = [];
+                                    if (git.branch) {
+                                        info.push('Branch: ' + git.branch);
+                                    }
+                                    if (git.dirty) {
+                                        info.push('⚠ Working directory has uncommitted changes');
+                                    }
+                                    return info.length > 0 ? info : null;
+                                }
+                            }
+                            return null;
+                        },
                         label: function(context) {
                             let label = context.dataset.label || '';
                             if (label) {
@@ -385,7 +402,7 @@ for idx, filepath in enumerate(json_files):
     try:
         with open(filepath, 'r') as f:
             data = json.load(f)
-        
+
         # Extract timestamp from filename
         filename = os.path.basename(filepath)
         if 'benchmark_' in filename:
@@ -398,15 +415,20 @@ for idx, filepath in enumerate(json_files):
                 label = data.get('context', {}).get('date', f'Run {idx+1}')
         else:
             label = f'Run {idx+1}'
-        
+
+        # Add git commit if available
+        git_commit = data.get('context', {}).get('git_commit', '')
+        if git_commit:
+            label += f" ({git_commit})"
+
         labels.append(label)
-        
+
         # Process benchmarks
         for bench in data.get('benchmarks', []):
             name = bench.get('name', 'Unknown')
             keys_per_sec = bench.get('Keys/s', 0)
             real_time = bench.get('real_time', 0)
-            
+
             # Store keys/sec data
             if name not in datasets_keys:
                 datasets_keys[name] = {
@@ -418,7 +440,7 @@ for idx, filepath in enumerate(json_files):
                     'fill': True
                 }
             datasets_keys[name]['data'].append(keys_per_sec)
-            
+
             # Store execution time data
             if name not in datasets_time:
                 datasets_time[name] = {
@@ -429,14 +451,14 @@ for idx, filepath in enumerate(json_files):
                     'borderWidth': 2
                 }
             datasets_time[name]['data'].append(real_time)
-            
+
             # Collect stats
             if name not in all_stats:
                 all_stats[name] = {'max_keys': 0, 'min_time': float('inf'), 'runs': 0}
             all_stats[name]['max_keys'] = max(all_stats[name]['max_keys'], keys_per_sec)
             all_stats[name]['min_time'] = min(all_stats[name]['min_time'], real_time)
             all_stats[name]['runs'] += 1
-    
+
     except Exception as e:
         print(f"Error processing {filepath}: {e}")
         continue
@@ -489,6 +511,7 @@ results_dir = "${RESULTS_DIR}"
 json_files = sorted(glob.glob(os.path.join(results_dir, 'benchmark_*.json')))
 
 labels = []
+git_metadata = []  # Store git info for tooltips
 datasets_keys = {}
 datasets_time = {}
 all_stats = {}
@@ -499,7 +522,7 @@ for idx, filepath in enumerate(json_files):
     try:
         with open(filepath, 'r') as f:
             data = json.load(f)
-        
+
         filename = os.path.basename(filepath)
         if 'benchmark_' in filename:
             ts_str = filename.replace('benchmark_', '').replace('.json', '')
@@ -511,14 +534,30 @@ for idx, filepath in enumerate(json_files):
                 label = data.get('context', {}).get('date', f'Run {idx+1}')
         else:
             label = f'Run {idx+1}'
+
+        # Add git commit if available
+        context = data.get('context', {})
+        git_commit = context.get('git_commit', '')
+        git_branch = context.get('git_branch', '')
+        git_dirty = context.get('git_dirty', False)
         
+        git_info = {}
+        if git_commit:
+            label += f" ({git_commit})"
+            git_info['commit'] = git_commit
+        if git_branch:
+            git_info['branch'] = git_branch
+        if git_dirty:
+            git_info['dirty'] = git_dirty
+        
+        git_metadata.append(git_info)
         labels.append(label)
-        
+
         for bench in data.get('benchmarks', []):
             name = bench.get('name', 'Unknown')
             keys_per_sec = bench.get('Keys/s', 0)
             real_time = bench.get('real_time', 0)
-            
+
             if name not in datasets_keys:
                 datasets_keys[name] = {
                     'label': f'{name}',
@@ -529,7 +568,7 @@ for idx, filepath in enumerate(json_files):
                     'fill': True
                 }
             datasets_keys[name]['data'].append(keys_per_sec)
-            
+
             if name not in datasets_time:
                 datasets_time[name] = {
                     'label': name,
@@ -539,12 +578,12 @@ for idx, filepath in enumerate(json_files):
                     'borderWidth': 2
                 }
             datasets_time[name]['data'].append(real_time)
-            
+
             if name not in all_stats:
                 all_stats[name] = {'max_keys': 0, 'min_time': float('inf')}
             all_stats[name]['max_keys'] = max(all_stats[name]['max_keys'], keys_per_sec)
             all_stats[name]['min_time'] = min(all_stats[name]['min_time'], real_time)
-    
+
     except Exception as e:
         continue
 
@@ -563,6 +602,7 @@ for name, data in all_stats.items():
 
 output = {
     'labels': labels,
+    'git_metadata': git_metadata,
     'keysPerSecond': list(datasets_keys.values()),
     'executionTime': list(datasets_time.values()),
     'stats': stats

@@ -167,6 +167,23 @@
                     titleFont: { size: 14, weight: 'bold' },
                     bodyFont: { size: 13 },
                     callbacks: {
+                        afterTitle: function(context) {
+                            if (context.length > 0 && benchmarkData.git_metadata) {
+                                const idx = context[0].dataIndex;
+                                const git = benchmarkData.git_metadata[idx];
+                                if (git && Object.keys(git).length > 0) {
+                                    let info = [];
+                                    if (git.branch) {
+                                        info.push('Branch: ' + git.branch);
+                                    }
+                                    if (git.dirty) {
+                                        info.push('⚠ Working directory has uncommitted changes');
+                                    }
+                                    return info.length > 0 ? info : null;
+                                }
+                            }
+                            return null;
+                        },
                         label: function(context) {
                             let label = context.dataset.label || '';
                             if (label) {
@@ -206,7 +223,7 @@
         };
 
         // This will be populated by the shell script
-        const benchmarkData = {"labels": ["2025-11-06 14:31", "2025-11-06 14:43", "2025-11-06 18:41", "2025-11-06 18:45", "2025-11-06 19:16"], "keysPerSecond": [{"label": "BM_GPUInitialization", "data": [0, 0], "borderColor": "#FF6384", "backgroundColor": "#FF638433", "tension": 0.3, "fill": true}, {"label": "BM_GPUStep", "data": [11164308447.273926, 11338889471.646227, 11217735984.149366], "borderColor": "#36A2EB", "backgroundColor": "#36A2EB33", "tension": 0.3, "fill": true}, {"label": "BM_GPUConfig/32/256/32", "data": [11389182778.866053], "borderColor": "#FFCE56", "backgroundColor": "#FFCE5633", "tension": 0.3, "fill": true}, {"label": "BM_GPUConfig/64/256/32", "data": [18617969589.196083], "borderColor": "#4BC0C0", "backgroundColor": "#4BC0C033", "tension": 0.3, "fill": true}], "executionTime": [{"label": "BM_GPUInitialization", "data": [247.92280195437013, 260.18287457139064], "backgroundColor": "#FF6384", "borderColor": "#FF6384", "borderWidth": 2}, {"label": "BM_GPUStep", "data": [1.8522011749999365, 1.8772077047004132, 1.83633997690049], "backgroundColor": "#36A2EB", "borderColor": "#36A2EB", "borderWidth": 2}, {"label": "BM_GPUConfig/32/256/32", "data": [1.8746989654995558], "backgroundColor": "#FFCE56", "borderColor": "#FFCE56", "borderWidth": 2}, {"label": "BM_GPUConfig/64/256/32", "data": [2.9387712019997707], "backgroundColor": "#4BC0C0", "borderColor": "#4BC0C0", "borderWidth": 2}], "stats": [{"label": "BM_GPUInitialization - Peak Performance", "value": "0.00", "unit": "GKeys/s"}, {"label": "BM_GPUInitialization - Best Time", "value": "247.923", "unit": "ms"}, {"label": "BM_GPUStep - Peak Performance", "value": "11.34", "unit": "GKeys/s"}, {"label": "BM_GPUStep - Best Time", "value": "1.836", "unit": "ms"}, {"label": "BM_GPUConfig/32/256/32 - Peak Performance", "value": "11.39", "unit": "GKeys/s"}, {"label": "BM_GPUConfig/32/256/32 - Best Time", "value": "1.875", "unit": "ms"}, {"label": "BM_GPUConfig/64/256/32 - Peak Performance", "value": "18.62", "unit": "GKeys/s"}, {"label": "BM_GPUConfig/64/256/32 - Best Time", "value": "2.939", "unit": "ms"}]};
+        const benchmarkData = {"labels": ["2025-11-06 19:31 (ed79789)"], "git_metadata": [{"commit": "ed79789", "branch": "main", "dirty": true}], "keysPerSecond": [{"label": "BM_GPUStep", "data": [11028123557.692247], "borderColor": "#FF6384", "backgroundColor": "#FF638433", "tension": 0.3, "fill": true}], "executionTime": [{"label": "BM_GPUStep", "data": [1.8656067903000804], "backgroundColor": "#FF6384", "borderColor": "#FF6384", "borderWidth": 2}], "stats": [{"label": "BM_GPUStep - Peak Performance", "value": "11.03", "unit": "GKeys/s"}, {"label": "BM_GPUStep - Best Time", "value": "1.866", "unit": "ms"}]};
 
         // Create performance chart
         const perfCtx = document.getElementById('performanceChart').getContext('2d');

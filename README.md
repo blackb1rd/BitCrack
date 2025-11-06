@@ -171,13 +171,73 @@ make
 
 The binaries will be in the `bin/` directory.
 
+## Benchmarking
+
+BitCrack includes a Docker-based benchmarking system for testing performance with controlled resource limits. Results are automatically visualized with interactive HTML charts.
+
+### Quick Start
+
+```bash
+cd benchmark
+./run_benchmark.sh
+```
+
+This will:
+1. Build a CUDA-enabled Docker image
+2. Run GPU benchmarks with resource limits
+3. Generate JSON, Markdown, and HTML chart results
+4. Save to `benchmark/results/`
+
+### View Results
+
+```bash
+# Open interactive chart in browser
+xdg-open results/benchmark_chart.html
+
+# View markdown report
+cat results/LATEST.md
+```
+
+### Custom Resource Limits
+
+```bash
+CPU_LIMIT=4 MEMORY_LIMIT=8g GPU_DEVICE=0 ./run_benchmark.sh
+```
+
+### Track Performance Over Time
+
+```bash
+# Track latest results and chart
+git add results/LATEST.md results/benchmark_chart.html
+git commit -m "Benchmark: $(date +%Y-%m-%d) - GTX 1660 Ti"
+
+# Or track specific timestamped file
+git add -f results/benchmark_20251106_120000.md
+git commit -m "Baseline benchmark"
+```
+
+The HTML chart automatically includes:
+- Line graphs comparing performance across commits
+- Interactive tooltips with detailed metrics
+- Statistics showing min/max/average performance
+
+### Prerequisites
+
+- Docker with NVIDIA GPU support (nvidia-docker2 or nvidia-container-toolkit)
+- CUDA-capable GPU
+
+For detailed instructions, see [benchmark/README.md](benchmark/README.md).
+
+### Note on CI/CD
+
+GitHub Actions CI **does not** run GPU benchmarks because GitHub-hosted runners do not have GPU hardware. All benchmarks must be run locally on systems with CUDA GPUs.
+
 ## GitHub Actions CI/CD
 
 This project includes automated workflows:
 
 - **Build**: Automatically builds the project on every push and pull request
 - **Test**: Runs tests to ensure functionality
-- **Benchmark**: Provides benchmark scripts (can be run manually via workflow dispatch)
 
 To view the status of these workflows, check the Actions tab in the GitHub repository.
 

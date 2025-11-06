@@ -16,8 +16,20 @@ lib/
 bin/
 build/
 
+# Benchmark results (can be force-added if tracking performance)
+benchmark/results/*.json
+benchmark/results/*.md
+benchmark/results/*.txt
+!benchmark/results/README.md
+
 # CUDA build results
 *.cuo
+
+# CMake user presets (local configuration)
+CMakeUserPresets.json
+
+# vcpkg installed packages (managed by vcpkg.json manifest)
+vcpkg_installed/
 
 # User-specific files
 *.suo
