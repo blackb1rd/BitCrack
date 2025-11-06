@@ -1,0 +1,12 @@
+# Benchmark results directory
+# Only JSON files are generated
+
+# Ignore all timestamped result files by default
+benchmark_*.json
+
+# Keep directory structure and important files
+!.gitignore
+!README.md
+!.gitkeep
+!LATEST.json
+!benchmark_chart.html

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitCrack Benchmark Results</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .header .subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        .content {
+            padding: 40px;
+        }
+        .chart-section {
+            margin-bottom: 40px;
+        }
+        .chart-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+        .stat-unit {
+            font-size: 16px;
+            opacity: 0.8;
+            margin-left: 5px;
+        }
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+        }
+        .badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #36A2EB;
+            color: white;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 BitCrack GPU Benchmark</h1>
+            <div class="subtitle">Performance Analysis & Tracking</div>
+        </div>
+
+        <div class="content">
+            <div class="chart-section">
+                <h2 class="chart-title">Keys/Second Performance</h2>
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-section">
+                <h2 class="chart-title">Execution Time Comparison</h2>
+                <div class="chart-container">
+                    <canvas id="timeChart"></canvas>
+                </div>
+            </div>
+
+            <div id="statsGrid" class="stats-grid"></div>
+
+            <div class="footer">
+                <span class="badge">Google Benchmark</span>
+                <span class="badge">CUDA Accelerated</span>
+                <br><br>
+                Generated: <span id="timestamp"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Timestamp
+        document.getElementById('timestamp').textContent = new Date().toLocaleString();
+
+        // Chart configuration
+        const chartConfig = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: {
+                        font: { size: 12, weight: 'bold' },
+                        padding: 15
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0,0,0,0.8)',
+                    padding: 12,
+                    titleFont: { size: 14, weight: 'bold' },
+                    bodyFont: { size: 13 },
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) {
+                                label += ': ';
+                            }
+                            if (context.parsed.y !== null) {
+                                if (context.dataset.label.includes('Keys')) {
+                                    label += (context.parsed.y / 1e9).toFixed(2) + ' GKeys/s';
+                                } else {
+                                    label += context.parsed.y.toFixed(3) + ' ms';
+                                }
+                            }
+                            return label;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        font: { size: 11 }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    },
+                    ticks: {
+                        font: { size: 11 }
+                    }
+                }
+            }
+        };
+
+        // This will be populated by the shell script
+        const benchmarkData = {"labels": ["2025-11-06 14:31", "2025-11-06 14:43", "2025-11-06 18:41", "2025-11-06 18:45"], "keysPerSecond": [{"label": "BM_GPUInitialization", "data": [0, 0], "borderColor": "#FF6384", "backgroundColor": "#FF638433", "tension": 0.3, "fill": true}, {"label": "BM_GPUStep", "data": [11164308447.273926, 11338889471.646227], "borderColor": "#36A2EB", "backgroundColor": "#36A2EB33", "tension": 0.3, "fill": true}, {"label": "BM_GPUConfig/32/256/32", "data": [11389182778.866053], "borderColor": "#FFCE56", "backgroundColor": "#FFCE5633", "tension": 0.3, "fill": true}, {"label": "BM_GPUConfig/64/256/32", "data": [18617969589.196083], "borderColor": "#4BC0C0", "backgroundColor": "#4BC0C033", "tension": 0.3, "fill": true}], "executionTime": [{"label": "BM_GPUInitialization", "data": [247.92280195437013, 260.18287457139064], "backgroundColor": "#FF6384", "borderColor": "#FF6384", "borderWidth": 2}, {"label": "BM_GPUStep", "data": [1.8522011749999365, 1.8772077047004132], "backgroundColor": "#36A2EB", "borderColor": "#36A2EB", "borderWidth": 2}, {"label": "BM_GPUConfig/32/256/32", "data": [1.8746989654995558], "backgroundColor": "#FFCE56", "borderColor": "#FFCE56", "borderWidth": 2}, {"label": "BM_GPUConfig/64/256/32", "data": [2.9387712019997707], "backgroundColor": "#4BC0C0", "borderColor": "#4BC0C0", "borderWidth": 2}], "stats": [{"label": "BM_GPUInitialization - Peak Performance", "value": "0.00", "unit": "GKeys/s"}, {"label": "BM_GPUInitialization - Best Time", "value": "247.923", "unit": "ms"}, {"label": "BM_GPUStep - Peak Performance", "value": "11.34", "unit": "GKeys/s"}, {"label": "BM_GPUStep - Best Time", "value": "1.852", "unit": "ms"}, {"label": "BM_GPUConfig/32/256/32 - Peak Performance", "value": "11.39", "unit": "GKeys/s"}, {"label": "BM_GPUConfig/32/256/32 - Best Time", "value": "1.875", "unit": "ms"}, {"label": "BM_GPUConfig/64/256/32 - Peak Performance", "value": "18.62", "unit": "GKeys/s"}, {"label": "BM_GPUConfig/64/256/32 - Best Time", "value": "2.939", "unit": "ms"}]};
+
+        // Create performance chart
+        const perfCtx = document.getElementById('performanceChart').getContext('2d');
+        new Chart(perfCtx, {
+            type: 'line',
+            data: {
+                labels: benchmarkData.labels,
+                datasets: benchmarkData.keysPerSecond
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    ...chartConfig.scales,
+                    y: {
+                        ...chartConfig.scales.y,
+                        title: {
+                            display: true,
+                            text: 'Keys/Second',
+                            font: { size: 14, weight: 'bold' }
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return (value / 1e9).toFixed(1) + ' G';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Create time chart
+        const timeCtx = document.getElementById('timeChart').getContext('2d');
+        new Chart(timeCtx, {
+            type: 'bar',
+            data: {
+                labels: benchmarkData.labels,
+                datasets: benchmarkData.executionTime
+            },
+            options: {
+                ...chartConfig,
+                scales: {
+                    ...chartConfig.scales,
+                    y: {
+                        ...chartConfig.scales.y,
+                        title: {
+                            display: true,
+                            text: 'Time (ms)',
+                            font: { size: 14, weight: 'bold' }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Generate statistics cards
+        const statsGrid = document.getElementById('statsGrid');
+        if (benchmarkData.stats) {
+            benchmarkData.stats.forEach(stat => {
+                const card = document.createElement('div');
+                card.className = 'stat-card';
+                card.innerHTML = `
+                    <div class="stat-label">${stat.label}</div>
+                    <div class="stat-value">
+                        ${stat.value}
+                        <span class="stat-unit">${stat.unit}</span>
+                    </div>
+                `;
+                statsGrid.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
