@@ -11,14 +11,7 @@
 #include "ConfigFile.h"
 
 #include "DeviceManager.h"
-
-#ifdef BUILD_CUDA
 #include "CudaKeySearchDevice.h"
-#endif
-
-#ifdef BUILD_OPENCL
-#include "CLKeySearchDevice.h"
-#endif
 
 typedef struct {
     // startKey is the first key. We store it so that if the --continue
@@ -239,17 +232,9 @@ DeviceParameters getDefaultParameters(const DeviceManager::DeviceInfo &device)
 
 static KeySearchDevice *getDeviceContext(DeviceManager::DeviceInfo &device, int blocks, int threads, int pointsPerThread)
 {
-#ifdef BUILD_CUDA
     if(device.type == DeviceManager::DeviceType::CUDA) {
         return new CudaKeySearchDevice((int)device.physicalId, threads, pointsPerThread, blocks);
     }
-#endif
-
-#ifdef BUILD_OPENCL
-    if(device.type == DeviceManager::DeviceType::OpenCL) {
-        return new CLKeySearchDevice(device.physicalId, threads, pointsPerThread, blocks);
-    }
-#endif
 
     return NULL;
 }

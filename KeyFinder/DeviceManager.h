@@ -21,8 +21,7 @@ public:
 class DeviceType {
 public:
     enum {
-        CUDA = 0,
-        OpenCL
+        CUDA = 0
     };
 };
 

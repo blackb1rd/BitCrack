@@ -12,6 +12,9 @@ CLUnitTests/test.cl
 
 # Linux build results
 *.o
+lib/
+bin/
+build/
 
 # CUDA build results
 *.cuo

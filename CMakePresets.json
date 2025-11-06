@@ -1,0 +1,128 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 18,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "default",
+      "hidden": true,
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug Build",
+      "description": "Debug build with symbols and no optimization",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS_DEBUG": "-g -O0",
+        "CMAKE_CUDA_FLAGS_DEBUG": "-g -G"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release Build",
+      "description": "Optimized release build",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "relwithdebinfo",
+      "displayName": "Release with Debug Info",
+      "description": "Optimized build with debug symbols",
+      "inherits": "default",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "cuda-compute-50",
+      "displayName": "CUDA Compute 5.0+ (Maxwell)",
+      "description": "Build for CUDA compute capability 5.0 and above (Maxwell, Pascal, Volta, Turing, Ampere)",
+      "inherits": "release",
+      "cacheVariables": {
+        "CMAKE_CUDA_ARCHITECTURES": "50;52;60;61;70;75;80;86"
+      }
+    },
+    {
+      "name": "cuda-compute-60",
+      "displayName": "CUDA Compute 6.0+ (Pascal)",
+      "description": "Build for CUDA compute capability 6.0 and above (Pascal, Volta, Turing, Ampere)",
+      "inherits": "release",
+      "cacheVariables": {
+        "CMAKE_CUDA_ARCHITECTURES": "60;61;70;75;80;86"
+      }
+    },
+    {
+      "name": "cuda-compute-70",
+      "displayName": "CUDA Compute 7.0+ (Volta)",
+      "description": "Build for CUDA compute capability 7.0 and above (Volta, Turing, Ampere)",
+      "inherits": "release",
+      "cacheVariables": {
+        "CMAKE_CUDA_ARCHITECTURES": "70;75;80;86"
+      }
+    },
+    {
+      "name": "cuda-compute-80",
+      "displayName": "CUDA Compute 8.0+ (Ampere)",
+      "description": "Build for CUDA compute capability 8.0 and above (Ampere)",
+      "inherits": "release",
+      "cacheVariables": {
+        "CMAKE_CUDA_ARCHITECTURES": "80;86;89;90"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "displayName": "Debug Build",
+      "configurePreset": "debug",
+      "description": "Build debug configuration"
+    },
+    {
+      "name": "release",
+      "displayName": "Release Build",
+      "configurePreset": "release",
+      "description": "Build release configuration"
+    },
+    {
+      "name": "relwithdebinfo",
+      "displayName": "Release with Debug Info",
+      "configurePreset": "relwithdebinfo",
+      "description": "Build release with debug info"
+    },
+    {
+      "name": "cuda-compute-50",
+      "displayName": "CUDA Compute 5.0+",
+      "configurePreset": "cuda-compute-50",
+      "description": "Build for CUDA compute 5.0+"
+    },
+    {
+      "name": "cuda-compute-60",
+      "displayName": "CUDA Compute 6.0+",
+      "configurePreset": "cuda-compute-60",
+      "description": "Build for CUDA compute 6.0+"
+    },
+    {
+      "name": "cuda-compute-70",
+      "displayName": "CUDA Compute 7.0+",
+      "configurePreset": "cuda-compute-70",
+      "description": "Build for CUDA compute 7.0+"
+    },
+    {
+      "name": "cuda-compute-80",
+      "displayName": "CUDA Compute 8.0+",
+      "configurePreset": "cuda-compute-80",
+      "description": "Build for CUDA compute 8.0+"
+    }
+  ]
+}
