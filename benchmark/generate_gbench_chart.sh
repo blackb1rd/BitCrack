@@ -540,7 +540,7 @@ for idx, filepath in enumerate(json_files):
         git_commit = context.get('git_commit', '')
         git_branch = context.get('git_branch', '')
         git_dirty = context.get('git_dirty', False)
-        
+
         git_info = {}
         if git_commit:
             label += f" ({git_commit})"
@@ -549,7 +549,7 @@ for idx, filepath in enumerate(json_files):
             git_info['branch'] = git_branch
         if git_dirty:
             git_info['dirty'] = git_dirty
-        
+
         git_metadata.append(git_info)
         labels.append(label)
 

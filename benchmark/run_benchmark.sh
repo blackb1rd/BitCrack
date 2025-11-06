@@ -138,22 +138,22 @@ add_git_metadata() {
     if [ ! -f "$RESULT_FILE" ]; then
         return
     fi
-    
+
     # Get git information
     local git_commit=""
     local git_branch=""
     local git_dirty="false"
-    
+
     if command -v git &> /dev/null && [ -d "$PROJECT_ROOT/.git" ]; then
         git_commit=$(git -C "$PROJECT_ROOT" rev-parse --short HEAD 2>/dev/null || echo "unknown")
         git_branch=$(git -C "$PROJECT_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
-        
+
         # Check if working directory is dirty
         if ! git -C "$PROJECT_ROOT" diff-index --quiet HEAD -- 2>/dev/null; then
             git_dirty="true"
         fi
     fi
-    
+
     # Use jq to add git metadata to the context section if available
     if command -v jq &> /dev/null && [ -n "$git_commit" ]; then
         local temp_file="${RESULT_FILE}.tmp"
@@ -162,7 +162,7 @@ add_git_metadata() {
            --arg dirty "$git_dirty" \
            '.context.git_commit = $commit | .context.git_branch = $branch | .context.git_dirty = ($dirty == "true")' \
            "$RESULT_FILE" > "$temp_file" && mv "$temp_file" "$RESULT_FILE"
-        
+
         print_msg "$GREEN" "Git metadata added: $git_branch@$git_commit$([ "$git_dirty" = "true" ] && echo " (dirty)" || echo "")"
     fi
 }
