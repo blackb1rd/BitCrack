@@ -27,7 +27,7 @@ static void BM_SmallKeyspace(benchmark::State& state) {
     std::string targetAddress = "14oFNXucftsHiUMY8uctg6N487riuyXs4h";
     secp256k1::uint256 startKey("00000000000000001");
     secp256k1::uint256 endKey("000000000000fffff"); // 2^20 keys for quick benchmark
-    
+
     // Initialize once
     if (state.thread_index() == 0) {
         g_totalKeys = 0;
@@ -37,35 +37,35 @@ static void BM_SmallKeyspace(benchmark::State& state) {
 
     for (auto _ : state) {
         state.PauseTiming();
-        
+
         // Create device context (default: 32 blocks, 256 threads, 32 points per thread)
         KeySearchDevice* device = new CudaKeySearchDevice(0, 256, 32, 32);
-        
+
         // Create KeyFinder instance
         KeyFinder finder(startKey, endKey, PointCompressionType::COMPRESSED, device, 1);
-        
+
         // Set target address
         std::vector<std::string> targets = {targetAddress};
         finder.setTargets(targets);
-        
+
         // Set callbacks
         finder.setResultCallback(benchmarkResultCallback);
         finder.setStatusCallback(benchmarkStatusCallback);
         finder.setStatusInterval(1000); // Update every second
-        
+
         // Initialize
         finder.init();
-        
+
         state.ResumeTiming();
-        
+
         // Run the search
         finder.run();
-        
+
         state.PauseTiming();
         delete device;
         state.ResumeTiming();
     }
-    
+
     // Report keys processed
     state.SetItemsProcessed(g_totalKeys.load());
     state.counters["Keys/s"] = benchmark::Counter(g_totalKeys.load(), benchmark::Counter::kIsRate);
@@ -76,7 +76,7 @@ static void BM_MediumKeyspace(benchmark::State& state) {
     std::string targetAddress = "1L5sU9qvJeuwQUdt4y1eiLmquFxKjtHr3E";
     secp256k1::uint256 startKey("20000000000000000");
     secp256k1::uint256 endKey("2000000000fffffff"); // 2^28 keys for benchmark
-    
+
     if (state.thread_index() == 0) {
         g_totalKeys = 0;
         g_totalTime = 0;
@@ -85,25 +85,25 @@ static void BM_MediumKeyspace(benchmark::State& state) {
 
     for (auto _ : state) {
         state.PauseTiming();
-        
+
         KeySearchDevice* device = new CudaKeySearchDevice(0, 256, 32, 32);
         KeyFinder finder(startKey, endKey, PointCompressionType::COMPRESSED, device, 1);
-        
+
         std::vector<std::string> targets = {targetAddress};
         finder.setTargets(targets);
         finder.setResultCallback(benchmarkResultCallback);
         finder.setStatusCallback(benchmarkStatusCallback);
         finder.setStatusInterval(1000);
         finder.init();
-        
+
         state.ResumeTiming();
         finder.run();
-        
+
         state.PauseTiming();
         delete device;
         state.ResumeTiming();
     }
-    
+
     state.SetItemsProcessed(g_totalKeys.load());
     state.counters["Keys/s"] = benchmark::Counter(g_totalKeys.load(), benchmark::Counter::kIsRate);
 }
@@ -112,10 +112,10 @@ static void BM_MediumKeyspace(benchmark::State& state) {
 static void BM_GPUInitialization(benchmark::State& state) {
     for (auto _ : state) {
         KeySearchDevice* device = new CudaKeySearchDevice(0, 256, 32, 32);
-        
+
         secp256k1::uint256 startKey(1);
         device->init(startKey, PointCompressionType::COMPRESSED, 1);
-        
+
         benchmark::DoNotOptimize(device);
         delete device;
     }
@@ -126,15 +126,15 @@ static void BM_GPUStep(benchmark::State& state) {
     KeySearchDevice* device = new CudaKeySearchDevice(0, 256, 32, 32);
     secp256k1::uint256 startKey(1);
     device->init(startKey, PointCompressionType::COMPRESSED, 1);
-    
+
     uint64_t totalKeys = 0;
     for (auto _ : state) {
         device->doStep();
         totalKeys += device->keysPerStep();
     }
-    
+
     delete device;
-    
+
     state.SetItemsProcessed(totalKeys);
     state.counters["Keys/s"] = benchmark::Counter(totalKeys, benchmark::Counter::kIsRate);
 }
@@ -144,19 +144,19 @@ static void BM_GPUConfig(benchmark::State& state) {
     int blocks = state.range(0);
     int threads = state.range(1);
     int pointsPerThread = state.range(2);
-    
+
     KeySearchDevice* device = new CudaKeySearchDevice(0, threads, pointsPerThread, blocks);
     secp256k1::uint256 startKey(1);
     device->init(startKey, PointCompressionType::COMPRESSED, 1);
-    
+
     uint64_t totalKeys = 0;
     for (auto _ : state) {
         device->doStep();
         totalKeys += device->keysPerStep();
     }
-    
+
     delete device;
-    
+
     state.SetItemsProcessed(totalKeys);
     state.counters["Keys/s"] = benchmark::Counter(totalKeys, benchmark::Counter::kIsRate);
     state.counters["Blocks"] = blocks;
