@@ -144,7 +144,6 @@
     </div>
 
     <script>
-        // Timestamp
         document.getElementById('timestamp').textContent = new Date().toLocaleString();
 
         // Chart configuration
@@ -222,10 +221,8 @@
             }
         };
 
-        // This will be populated by the shell script
-        const benchmarkData = {"labels": ["2025-11-06 19:31 (ed79789)"], "git_metadata": [{"commit": "ed79789", "branch": "main", "dirty": true}], "keysPerSecond": [{"label": "BM_GPUStep", "data": [11028123557.692247], "borderColor": "#FF6384", "backgroundColor": "#FF638433", "tension": 0.3, "fill": true}], "executionTime": [{"label": "BM_GPUStep", "data": [1.8656067903000804], "backgroundColor": "#FF6384", "borderColor": "#FF6384", "borderWidth": 2}], "stats": [{"label": "BM_GPUStep - Peak Performance", "value": "11.03", "unit": "GKeys/s"}, {"label": "BM_GPUStep - Best Time", "value": "1.866", "unit": "ms"}]};
+        const benchmarkData = {"labels": ["2025-11-06 23:15 (d834cf8)"], "git_metadata": [{"commit": "d834cf8", "branch": "main", "dirty": true}], "keysPerSecond": [{"label": "BM_MediumKeyspace/iterations:1", "data": [6462619590.450544], "borderColor": "#FF6384", "backgroundColor": "#FF638433", "tension": 0.3, "fill": true, "spanGaps": true}, {"label": "BM_GPUStep", "data": [12118532603.359518], "borderColor": "#36A2EB", "backgroundColor": "#36A2EB33", "tension": 0.3, "fill": true, "spanGaps": true}, {"label": "BM_GPUConfig/32/256/32", "data": [11542873178.259886], "borderColor": "#FFCE56", "backgroundColor": "#FFCE5633", "tension": 0.3, "fill": true, "spanGaps": true}, {"label": "BM_GPUConfig/64/256/32", "data": [16857699295.676414], "borderColor": "#4BC0C0", "backgroundColor": "#4BC0C033", "tension": 0.3, "fill": true, "spanGaps": true}, {"label": "BM_GPUConfig/32/256/64", "data": [15559263953.107128], "borderColor": "#9966FF", "backgroundColor": "#9966FF33", "tension": 0.3, "fill": true, "spanGaps": true}], "executionTime": [{"label": "BM_MediumKeyspace/iterations:1", "data": [1.6830248969999957], "backgroundColor": "#FF6384", "borderColor": "#FF6384", "borderWidth": 2}, {"label": "BM_GPUStep", "data": [1.6683803864994844], "backgroundColor": "#36A2EB", "borderColor": "#36A2EB", "borderWidth": 2}, {"label": "BM_GPUConfig/32/256/32", "data": [1.68275224780009], "backgroundColor": "#FFCE56", "borderColor": "#FFCE56", "borderWidth": 2}, {"label": "BM_GPUConfig/64/256/32", "data": [2.5936560615002238], "backgroundColor": "#4BC0C0", "borderColor": "#4BC0C0", "borderWidth": 2}, {"label": "BM_GPUConfig/32/256/64", "data": [2.5185560229001567], "backgroundColor": "#9966FF", "borderColor": "#9966FF", "borderWidth": 2}], "stats": [{"label": "BM_MediumKeyspace/iterations:1 - Peak Performance", "value": "6.46", "unit": "GKeys/s"}, {"label": "BM_MediumKeyspace/iterations:1 - Best Time", "value": "1.683", "unit": "ms"}, {"label": "BM_GPUStep - Peak Performance", "value": "12.12", "unit": "GKeys/s"}, {"label": "BM_GPUStep - Best Time", "value": "1.668", "unit": "ms"}, {"label": "BM_GPUConfig/32/256/32 - Peak Performance", "value": "11.54", "unit": "GKeys/s"}, {"label": "BM_GPUConfig/32/256/32 - Best Time", "value": "1.683", "unit": "ms"}, {"label": "BM_GPUConfig/64/256/32 - Peak Performance", "value": "16.86", "unit": "GKeys/s"}, {"label": "BM_GPUConfig/64/256/32 - Best Time", "value": "2.594", "unit": "ms"}, {"label": "BM_GPUConfig/32/256/64 - Peak Performance", "value": "15.56", "unit": "GKeys/s"}, {"label": "BM_GPUConfig/32/256/64 - Best Time", "value": "2.519", "unit": "ms"}]};
 
-        // Create performance chart
         const perfCtx = document.getElementById('performanceChart').getContext('2d');
         new Chart(perfCtx, {
             type: 'line',
@@ -254,7 +251,6 @@
             }
         });
 
-        // Create time chart
         const timeCtx = document.getElementById('timeChart').getContext('2d');
         new Chart(timeCtx, {
             type: 'bar',
@@ -278,19 +274,14 @@
             }
         });
 
-        // Generate statistics cards
         const statsGrid = document.getElementById('statsGrid');
         if (benchmarkData.stats) {
             benchmarkData.stats.forEach(stat => {
                 const card = document.createElement('div');
                 card.className = 'stat-card';
-                card.innerHTML = `
-                    <div class="stat-label">${stat.label}</div>
-                    <div class="stat-value">
-                        ${stat.value}
-                        <span class="stat-unit">${stat.unit}</span>
-                    </div>
-                `;
+                card.innerHTML = '<div class="stat-label">' + stat.label + '</div>' +
+                    '<div class="stat-value">' + stat.value +
+                    '<span class="stat-unit">' + stat.unit + '</span></div>';
                 statsGrid.appendChild(card);
             });
         }

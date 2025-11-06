@@ -145,23 +145,29 @@ static void BM_GPUConfig(benchmark::State& state) {
     int threads = state.range(1);
     int pointsPerThread = state.range(2);
 
-    KeySearchDevice* device = new CudaKeySearchDevice(0, threads, pointsPerThread, blocks);
-    secp256k1::uint256 startKey(1);
-    device->init(startKey, PointCompressionType::COMPRESSED, 1);
+    try {
+        KeySearchDevice* device = new CudaKeySearchDevice(0, threads, pointsPerThread, blocks);
+        secp256k1::uint256 startKey(1);
+        device->init(startKey, PointCompressionType::COMPRESSED, 1);
 
-    uint64_t totalKeys = 0;
-    for (auto _ : state) {
-        device->doStep();
-        totalKeys += device->keysPerStep();
+        uint64_t totalKeys = 0;
+        for (auto _ : state) {
+            device->doStep();
+            totalKeys += device->keysPerStep();
+        }
+
+        delete device;
+
+        state.SetItemsProcessed(totalKeys);
+        state.counters["Keys/s"] = benchmark::Counter(totalKeys, benchmark::Counter::kIsRate);
+        state.counters["Blocks"] = blocks;
+        state.counters["Threads"] = threads;
+        state.counters["Points"] = pointsPerThread;
+    } catch (const KeySearchException& e) {
+        state.SkipWithError(e.msg.c_str());
+    } catch (const std::exception& e) {
+        state.SkipWithError(e.what());
     }
-
-    delete device;
-
-    state.SetItemsProcessed(totalKeys);
-    state.counters["Keys/s"] = benchmark::Counter(totalKeys, benchmark::Counter::kIsRate);
-    state.counters["Blocks"] = blocks;
-    state.counters["Threads"] = threads;
-    state.counters["Points"] = pointsPerThread;
 }
 
 // Register benchmarks
@@ -170,13 +176,12 @@ BENCHMARK(BM_MediumKeyspace)->Unit(benchmark::kSecond)->Iterations(1);
 BENCHMARK(BM_GPUInitialization)->Unit(benchmark::kMillisecond);
 BENCHMARK(BM_GPUStep)->Unit(benchmark::kMillisecond);
 
-// Test different GPU configurations
+// Test different GPU configurations (conservative settings to avoid crashes)
 BENCHMARK(BM_GPUConfig)
-    ->Args({32, 256, 32})   // Default
+    ->Args({32, 256, 32})   // Default - safe for all GPUs
     ->Args({64, 256, 32})   // More blocks
-    ->Args({32, 512, 32})   // More threads
-    ->Args({32, 256, 64})   // More points
-    ->Args({64, 512, 64})   // Aggressive
+    ->Args({32, 256, 64})   // More points per thread
+    ->Args({64, 256, 64})   // Balanced configuration
     ->Unit(benchmark::kMillisecond);
 
 BENCHMARK_MAIN();
