@@ -1,5 +1,5 @@
 add_executable(addrgen
-    addr.cpp
+    main.cpp
 )
 
 target_link_libraries(addrgen PRIVATE

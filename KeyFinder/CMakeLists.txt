@@ -18,5 +18,9 @@ target_link_libraries(cuBitCrack PRIVATE
     CudaKeySearchDevice
     cmdparse
     CUDA::cudart
-    CUDA::cudadevrt
 )
+
+# Link cudadevrt if available (needed for separate compilation)
+if(TARGET CUDA::cudadevrt)
+    target_link_libraries(cuBitCrack PRIVATE CUDA::cudadevrt)
+endif()
